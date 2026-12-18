@@ -3,7 +3,7 @@ import sqlite3
 conn = sqlite3.connect("database.db")
 cursor = conn.cursor()
 
-# 🔥 Clear old data first
+#Clear old data first
 cursor.execute("DELETE FROM students")
 
 students = [
@@ -27,4 +27,4 @@ VALUES (?, ?, ?)
 conn.commit()
 conn.close()
 
-print("✅ Students reset & added!")
+print("Students reset & added!")

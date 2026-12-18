@@ -3,13 +3,10 @@ import sqlite3
 import os
 import qrcode
 from datetime import datetime
-from reportlab.platypus import SimpleDocTemplate, Paragraph, Image, Spacer
-from reportlab.lib.styles import getSampleStyleSheet
-from reportlab.lib.pagesizes import letter
-from datetime import datetime
-import sqlite3
-from flask import render_template
 import re
+# from reportlab.platypus import SimpleDocTemplate, Paragraph, Image, Spacer
+# from reportlab.lib.styles import getSampleStyleSheet
+# from reportlab.lib.pagesizes import letter
 
 app = Flask(__name__)
 app.secret_key = "secret123"
@@ -20,7 +17,7 @@ if not os.path.exists("static/uploads"):
 
 
 print("✅ Table created")
-# ---------- DATABASE SETUP ----------
+# setting up database here
 def init_db():
     conn = sqlite3.connect("database.db")
     cursor = conn.cursor()
@@ -50,12 +47,12 @@ def init_db():
 
 init_db()
 
-# ---------- HOME ----------
+#home page
 @app.route("/")
 def index():
     return render_template("index.html")
 
-# ---------- STUDENT LOGIN ----------
+#student login page
 @app.route("/student_login", methods=["GET", "POST"])
 def student_login():
 
@@ -64,9 +61,9 @@ def student_login():
         student_id = request.form.get("student_id", "").strip().upper()
         password = request.form.get("password", "").strip()
 
-        # ✅ Validate ID format
+        #validating student id format
         if not re.match(r"^N\d{6}$", student_id):
-            return "❌ Invalid Student ID format! Use N220510"
+            return "Invalid Student ID format! Use N220510"
 
         conn = sqlite3.connect("database.db")
         cursor = conn.cursor()
@@ -86,13 +83,13 @@ def student_login():
                 session["student_id"] = student_id
                 return redirect("/student_dashboard")
             else:
-                return "❌ Wrong Password"
+                return "Wrong Password"
         else:
-            return "❌ Student ID not found"
+            return "Student ID not found"
 
     return render_template("student_login.html")
 
-# ---------- STUDENT DASHBOARD ----------
+#student dashbaoard page
 @app.route("/student_dashboard", methods=["GET", "POST"])
 def student_dashboard():
 
@@ -101,7 +98,7 @@ def student_dashboard():
 
     student_id = session["student_id"]
 
-    # Submit new request
+    #submit new request
     if request.method == "POST":
 
         parent_name = request.form.get("parent_name")
@@ -134,7 +131,7 @@ def student_dashboard():
 
     return render_template("student_dashboard.html", requests=requests_data)
 
-# ---------- WARDEN LOGIN ----------
+#warden login page
 @app.route("/warden_login", methods=["GET", "POST"])
 def warden_login():
 
@@ -151,7 +148,7 @@ def warden_login():
 
     return render_template("warden_login.html")
 
-# ---------- WARDEN DASHBOARD ----------
+# warden dashboard page
 @app.route("/warden_dashboard")
 def warden_dashboard():
 
@@ -168,7 +165,7 @@ def warden_dashboard():
 
     return render_template("warden_dashboard.html", requests=all_requests)
 
-# ---------- DELETE REQUEST ----------
+#delete request page
 @app.route("/delete_request/<int:id>")
 def delete_request(id):
 
@@ -185,7 +182,7 @@ def delete_request(id):
 
     return redirect("/warden_dashboard")
 
-# ---------- APPROVE / REJECT ----------
+#to approve or reject
 @app.route("/update_status/<int:id>/<status>")
 def update_status(id, status):
 
@@ -217,26 +214,26 @@ def verify(id):
     cursor.execute("SELECT * FROM requests WHERE id=?", (id,))
     request_data = cursor.fetchone()
 
-    # ❌ Invalid QR
+    #Invalid QR
     if not request_data:
         conn.close()
         return "Invalid QR ❌"
 
-    # ❌ Not approved
+    #Not approved
     if request_data["status"] != "Approved":
         conn.close()
         return render_template("verify.html",
                                data=request_data,
                                message="Not Approved ❌")
 
-    # ❌ Already used → EXPIRED
+    #Already used → EXPIRED
     if request_data["scanned"] == 1:
         conn.close()
         return render_template("verify.html",
                                data=request_data,
                                message="QR Code Expired ❌")
 
-    # ✅ First scan → allow exit
+    #First scan → allow exit
     out_time = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
 
     cursor.execute("""
@@ -253,7 +250,7 @@ def verify(id):
                            message="Student Exit Recorded ✅",
                            time=out_time)
 
-# ---------- DOWNLOAD OUTPASS ----------
+#downloading outpass here
 @app.route("/download_pass/<int:id>")
 def download_pass(id):
 
@@ -265,13 +262,13 @@ def download_pass(id):
 
     return send_file(qr_path, as_attachment=True)
 
-# ---------- LOGOUT ----------
+# logout page
 @app.route("/logout")
 def logout():
     session.clear()
     return redirect("/")
 
-# ---------- SECURITY PAGE ----------
+# security page
 @app.route("/security")
 def security_scanner():
     return render_template("security_scanner.html")
